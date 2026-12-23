@@ -1,0 +1,91 @@
+version: 2
+
+severity_weights:
+  critical: 100
+  high: 65
+  medium: 32
+  low: 12
+
+# 零值/正常状态守卫：自动过滤 err=0%、lost=0、error=none、faultbits: 0x0 等假报错
+zero_value_guard_regex: '(?:err|error|err_code|fail|failure|lost|drop|dropped|warning|warn|fault|faultbits|invalid|loss|usb0_rx_errors|usb0_tx_errors|usb0_rx_dropped|usb0_tx_dropped|consecutive_failure)\s*[:=]\s*(?:0+(?:\.0+)?%?|0x0+|none|false|null)\b'
+
+fault_patterns:
+  critical:
+    - '\b(?:FATAL|segfault|SIGSEGV|SIGABRT|backtrace|Out of memory|Killed process|kernel panic)\b'
+    - '\bwatchdog raw stall\b'
+    - '\bshutdown drain timed out\b'
+    - '\breboot fc no ack\b'
+    - '\bFC buffer overflow\b'
+    - 'ESG upgrade.*(?:timeout|fail)'
+    - '\bcamera_disconnect\b'
+    - 'forced to stop'
+    - '强制停止|致命错误|段错误|内存溢出|看门狗复位|内核崩溃'
+  high:
+    - 'upgrade app .* failed'
+    - 'version.*mismatch|PS version group mismatch'
+    - 'upgrade rejected'
+    - '\b(?:ERROR|ERR|FAULT|abort|exception|errno)\b'
+    - 'ret\s*=\s*-\d+'
+    - '\b(?:timeout|disconnect|unable to|failed|i/o timeout|connection reset|packet loss)\b'
+    - '\brkcif-mipi.*size err\b'
+    - '\bMIPI_CSI2\b.*\bERR\b'
+    - '\bDIPAN status abnormal\b'
+    - 'Failed to put frame'
+    - '\b(?:usb_device_reset_lines|usb0_carrier_changes|network-ping-failed)\b'
+    - '\b(?:radar frame error|reject fast return)\b'
+    - 'use of closed network connection'
+    - 'Send data FAIL'
+    - '超时|断连|断开|失联|升级失败|异常|失败|报错|告警'
+  medium:
+    - '\b(?:WARN|WAR|retry|lost frames|mismatch|rejected)\b'
+    - '\b(?:EVENT:SIG_LOW|EVENT:AT_LOST|iq_state_drift|apply_cancelled)\b'
+    - 'command rejected'
+    - '重试|丢帧|信号弱'
+
+# 全局良性噪声抑制（不作为异常报告，但需要时关闭「去噪」仍可搜索）
+benign_regexes:
+  - 'utils/regex\.go:\d+.*cannot parse time from filename'
+  - 'service/remotelog\.go:\d+.*skip remote log'
+  - '\[kino search\].*invalid:\s*\d+'
+  - 'looper\.hpp\(\d+\).*is already running'
+  - 'already processed,\s*drop it'
+  - "Can't give latency since framerate isn't fixated"
+  - 'Failed to probe pixel aspect ratio'
+  - '\[mediamtx-status\].*error=none'
+  - '\[network-ping\].*state=up.*failure=0'
+  - 'there are [1-5] (?:online|dt) rt msgs remaining in queue'
+  - 'waiting for deviceCode from DataRepo'
+  - '\[DEBUG\]\[SignalDevice\]\s*Receive timeout'
+
+collapse_min_count: 8
+collapse_tags:
+  - callback_slow
+  - 'lidar_ingest callback'
+  - 'bspline optimization'
+  - 'mav is not armed'
+  - 'no points from sensor'
+  - gpio.cpp
+  - nofly_radar
+  - 'Receive timeout'
+  - 'sof error or frame length error'
+  - online_send_thread
+  - dt_send_thread
+  - aggregator
+
+snapshot:
+  cpu_spike_pct: 80.0
+  mem_spike_pct: 85.0
+  disk_full_pct: 85.0
+  ignore_mountpoints:
+    - /root-ro
+    - /ro
+    - /snap
+  ignore_fs_types:
+    - squashfs
+    - tmpfs
+    - devtmpfs
+    - overlay
+  full_board_reboot_min_pids: 5
+
+canfd:
+  dropout_gap_sec: 2.0
